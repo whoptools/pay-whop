@@ -1,7 +1,7 @@
 # Shared Hetzner deployment
 
-The playground runs at https://pay-rails.whoptools.com on the existing Corsego server
-(`188.245.75.73`), alongside the Webflow integration. Each app has its own container
+The playground runs at https://pay-rails.whoptools.com on the shared WhopTools server
+(`5.222.54.11`, named apps), alongside the Webflow integration. Each app has its own container
 and hostname behind Kamal Proxy. The playground stores its data and its job queue
 in SQLite on a Docker volume. It started with a fresh sandbox database on
 December 1, 2026, when it moved off its PostgreSQL 17 container; earlier records
@@ -68,7 +68,7 @@ will supersede an older retry. Keep releases and images needed for rollback.
 For a manual deployment of the current, CI-verified main commit:
 
 ```sh
-ssh root@188.245.75.73 "/usr/local/sbin/pay-whop-deploy 'deploy <40-character SHA>'"
+ssh root@5.222.54.11 "/usr/local/sbin/pay-whop-deploy 'deploy <40-character SHA>'"
 ```
 
 Changes to the deployment script itself require an operator to install the
