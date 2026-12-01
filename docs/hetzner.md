@@ -2,9 +2,10 @@
 
 The playground runs at https://pay-rails.whoptools.com on the existing Corsego server
 (`188.245.75.73`), alongside the Webflow integration. Each app has its own container
-and hostname behind Kamal Proxy. The playground uses a dedicated PostgreSQL 17 container on the same host. It
-started with a fresh sandbox database on November 17, 2026; Neon data was not
-imported. The former Neon project and Render service have been deleted.
+and hostname behind Kamal Proxy. The playground stores its data and its job queue
+in SQLite on a Docker volume. It started with a fresh sandbox database on
+December 1, 2026, when it moved off its PostgreSQL 17 container; earlier records
+were not imported. The former Neon project and Render service have been deleted.
 
 ## Layout
 
@@ -13,35 +14,29 @@ imported. The former Neon project and Render service have been deleted.
 - Runtime environment: `/opt/pay-whop/shared/runtime.env` (root-owned, mode 0600)
 - Container: `pay-whop-app`, private port 3001, external Docker network `kamal`
 - App limits: 512 MB RAM and half a CPU; bounded Docker logs; automatic restart
-- Database: `pay-whop-db`, volume `pay-whop_postgres_data`, 256 MB RAM
-- Private database network: `pay-whop-database`; no published database port
-- Database definition: `/opt/pay-whop/shared/postgres.yaml` from `deploy/postgres.yaml`
+- Data: SQLite at `examples/rails/storage/production.sqlite3` on volume `pay-whop_app_data`
 
-Keep `SECRET_KEY_BASE`, `DATABASE_URL` and the sandbox Whop settings stable. Never
+Keep `SECRET_KEY_BASE` and the sandbox Whop settings stable, and leave `DATABASE_URL` unset. Never
 commit runtime secrets or include them in the Docker build context. The app
 refuses to boot with a live Whop environment.
 
 ## Database
 
-The database is managed separately from application releases:
-
-```sh
-docker compose -f /opt/pay-whop/shared/postgres.yaml up -d --wait db
-```
-
-The database password lives in `/opt/pay-whop/shared/postgres-password` (mode
-0600). The app connects through the private Docker network using its protected
-`DATABASE_URL`. Do not publish PostgreSQL ports or reuse the Corsego database.
-Never delete `pay-whop_postgres_data` during an application deployment.
+The app and its Solid Queue jobs share one SQLite database in the
+`pay-whop_app_data` volume, mounted at `/app/examples/rails/storage`. Solid Queue
+runs inside Puma, with the five-minute delivery recovery as a recurring task. The
+start command creates or migrates the database on boot. It refuses to start while
+`DATABASE_URL` is set, because Rails would use that URL instead of SQLite.
+Never delete `pay-whop_app_data` during an application deployment.
 
 This sandbox demo has no scheduled or deployment-time database backups, by
-owner decision on November 17, 2026. Stored database dumps and backup timers
-were removed. Persistent storage still survives application deployments.
+owner decision on November 17, 2026. Persistent storage still survives
+application deployments.
 
-The initial database reset also rotated `SECRET_KEY_BASE`, invalidating old
-browser sessions before numeric IDs could be reused. Keep the new secret stable
-for subsequent deployments. The sandbox seller mapping was restored from its
-verified Whop child account; old users, payments and subscriptions were not
+Moving to a fresh database also rotated `SECRET_KEY_BASE`, invalidating old
+browser sessions and signed customer references before numeric IDs could be
+reused. Keep the new secret stable for subsequent deployments. The sandbox
+seller mapping was carried over; old users, payments and subscriptions were not
 imported. Whop's own sandbox records remain at Whop.
 
 ## Automatic deployments
@@ -80,8 +75,8 @@ Changes to the deployment script itself require an operator to install the
 reviewed `deploy/hetzner.sh` at `/usr/local/sbin/pay-whop-deploy` (root-owned, mode
 0755). The restricted CI account cannot replace that script or rotate its key.
 The build context excludes private environment files, Git history and temporary
-files. The app start command applies migrations and starts Puma with embedded
-GoodJob; it refuses to boot with a live Whop environment.
+files. The app start command applies migrations and starts Puma with Solid Queue
+running in the same process; it refuses to boot with a live Whop environment.
 
 ## Webhooks and rollback
 

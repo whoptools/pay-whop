@@ -25,7 +25,7 @@ module PayWhopDemo
     config.eager_load = Rails.env.production?
     config.consider_all_requests_local = false
     config.active_job.queue_adapter = if Rails.env.production?
-      :good_job
+      :solid_queue
     else
       (Rails.env.test? ? :test : :async)
     end

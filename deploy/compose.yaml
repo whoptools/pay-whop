@@ -7,7 +7,9 @@ services:
     env_file: /opt/pay-whop/shared/runtime.env
     mem_limit: 512m
     cpus: 0.5
-    networks: [kamal, database]
+    networks: [kamal]
+    volumes:
+      - app_data:/app/examples/rails/storage
     healthcheck:
       test: ["CMD", "ruby", "-rnet/http", "-e", "exit(Net::HTTP.get_response(URI('http://127.0.0.1:3001/up')).code == '200' ? 0 : 1)"]
       interval: 30s
@@ -19,10 +21,10 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+volumes:
+  app_data:
+    name: pay-whop_app_data
 networks:
   kamal:
     external: true
     name: kamal
-  database:
-    external: true
-    name: pay-whop-database

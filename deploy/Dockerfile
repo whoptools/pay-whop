@@ -3,7 +3,7 @@ RUN apt-get update -qq && apt-get install --no-install-recommends -y build-essen
 WORKDIR /app
 ENV BUNDLE_FROZEN=true
 COPY . .
-RUN bundle install --jobs 2
+RUN bundle install --jobs 2 && mkdir -p examples/rails/storage
 
 FROM ruby:4.0.9-slim
 RUN apt-get update -qq && apt-get install --no-install-recommends -y libpq5 libyaml-0-2 ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --create-home --uid 1000 rails
