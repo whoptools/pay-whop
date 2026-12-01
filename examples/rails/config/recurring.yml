@@ -1,0 +1,4 @@
+production:
+  recover_deliveries:
+    class: RecoverDeliveriesJob
+    schedule: every 5 minutes

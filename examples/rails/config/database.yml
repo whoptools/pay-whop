@@ -17,6 +17,6 @@ test:
 <% end %>
 
 production:
-  adapter: postgresql
-  url: <%= ENV["DATABASE_URL"] %>
+  <<: *default
+  database: storage/production.sqlite3
   pool: 12

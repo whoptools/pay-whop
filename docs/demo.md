@@ -13,7 +13,7 @@ cd examples/rails
 bundle exec bin/rails server -b 127.0.0.1 -p 3001
 ```
 
-Open `http://localhost:3001` and start a sandbox session. Each browser gets its own synthetic customer in an encrypted session cookie; all billing actions are scoped to that customer. Reuse the same browser session with your Whop sandbox account. The public playground requires PostgreSQL and a secret key; its development secret key cannot be used in production. This example is not a production SaaS starter.
+Open `http://localhost:3001` and start a sandbox session. Each browser gets its own synthetic customer in an encrypted session cookie; all billing actions are scoped to that customer. Reuse the same browser session with your Whop sandbox account. The public playground requires a secret key; its development secret key cannot be used in production. This example is not a production SaaS starter.
 
 Whop requires an HTTPS checkout return URL. Set `WHOP_RETURN_URL` to an HTTPS page you control; for local testing it can be a static page that links back to localhost. Expose only the webhook route through your local tunnel, register that HTTPS URL in Whop, and set `WHOP_WEBHOOK_SECRET` before restarting the server. Checkout returns to the billing page; refresh after the webhook arrives. A successful subscription, cancellation and refund should be visible in both Pay and Whop.
 
@@ -25,9 +25,10 @@ bundle exec examples/rails/bin/reconcile
 
 ## Deploy the playground
 
-The public playground uses Docker on the shared Hetzner server with a dedicated
-PostgreSQL database. See [the deployment runbook](hetzner.md). GoodJob runs
-PostgreSQL-backed jobs, bounded retries and recovery for pending deliveries.
+The public playground uses Docker on the shared Hetzner server, with its data in
+SQLite on a persistent volume. See [the deployment runbook](hetzner.md). Solid
+Queue runs inside Puma and handles jobs, bounded retries and the recurring
+recovery of pending deliveries.
 The app only boots against Whop sandbox.
 
 Set the listed environment variables in the host’s secret settings. Optionally set `DEMO_MERCHANT_ID` to a registered sandbox subaccount to show marketplace checkout, and `WHOP_ONE_TIME_VARIANT_ID` to a USD 5.00 one-time variant to show draft invoices. Set `WHOP_RETURN_URL` to the public HTTPS root URL, register `/pay/whop/webhooks` with Whop using the adapter’s event list and dated API version, then set `WHOP_WEBHOOK_SECRET`. `examples/rails/bin/start` applies migrations and starts Puma. Keep a stable `SECRET_KEY_BASE`: changing it invalidates sessions and the customer references already stored in Whop.

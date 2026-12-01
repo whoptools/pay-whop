@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 require "fileutils"
 ENV["RAILS_ENV"] ||= "development"
+# Rails merges DATABASE_URL over database.yml, which would silently keep a retired server.
+abort "Unset DATABASE_URL: the playground stores its data in SQLite under storage/." if ENV["RAILS_ENV"] == "production" && ENV["DATABASE_URL"].to_s != ""
 require_relative "../config/environment"
 raise "This example runs only in the sandbox" unless Pay::Whop.environment == "sandbox"
 FileUtils.mkdir_p(File.expand_path("../storage", __dir__))
